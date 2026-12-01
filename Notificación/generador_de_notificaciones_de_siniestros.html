@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Notificaciones de Siniestros - WhatsApp</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        whatsapp: {
+                            light: '#dcf8c6',
+                            DEFAULT: '#25D366',
+                            dark: '#128C7E',
+                            teal: '#075E54',
+                            bg: '#efeae2'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Fondo sutil estilo WhatsApp para la vista previa */
+        .wa-chat-bg {
+            background-color: #efeae2;
+            background-image: radial-gradient(#d5cec2 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Cola de la burbuja de WhatsApp */
+        .wa-bubble-tail::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: -8px;
+            width: 0;
+            height: 0;
+            border-top: 10px solid #dcf8c6;
+            border-right: 10px solid transparent;
+        }
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Notificación Toast (Reemplazo elegante de alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header Corporativo -->
+    <header class="bg-brand-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-700 p-2.5 rounded-xl shadow-inner border border-brand-600">
+                    <i class="fa-solid fa-file-invoice-dollar text-xl text-blue-200"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight">Notificador de Indemnizaciones</h1>
+                    <p class="text-xs text-blue-200">Generador automático de mensajes para Productores</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs bg-brand-800/80 px-3 py-1.5 rounded-full border border-brand-700">
+                <i class="fa-brands fa-whatsapp text-whatsapp text-sm"></i>
+                <span>Formato Oficial Listo para Envío</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- COLUMNA IZQUIERDA: Formulario de Carga (7 columnas) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+                    <h2 class="font-semibold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-brand-600"></i>
+                        Datos del Siniestro y Asegurado
+                    </h2>
+                    <button type="button" id="btn-demo" class="text-xs text-brand-600 hover:text-brand-800 font-medium hover:underline transition">
+                        Cargar ejemplo
+                    </button>
+                </div>
+
+                <form id="notification-form" class="p-6 space-y-5" novalidate>
+                    
+                    <!-- Sección Opcional: Datos del Productor -->
+                    <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label for="productor-tel" class="text-xs font-semibold uppercase tracking-wider text-brand-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-user-tie"></i> Envío Directo a Productor (Opcional)
+                            </label>
+                            <span class="text-[11px] text-slate-500">Si se deja vacío, elegís el contacto en WhatsApp</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                        <i class="fa-brands fa-whatsapp"></i>
+                                    </span>
+                                    <input type="tel" id="productor-tel" placeholder="Celular del productor (ej. 11 5555 4444)"
+                                        class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                                </div>
+                            </div>
+                            <div class="flex items-center">
+                                <label class="inline-flex items-center cursor-pointer select-none">
+                                    <input type="checkbox" id="incluir-saludo" class="sr-only peer">
+                                    <div class="relative w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>
+                                    <span class="ms-2.5 text-xs font-medium text-slate-700">Agregar saludo introductorio</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Número de Siniestro -->
+                        <div>
+                            <label for="siniestro" class="block text-sm font-medium text-slate-700 mb-1">
+                                Número de Siniestro <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-hashtag"></i>
+                                </span>
+                                <input type="text" id="siniestro" required placeholder="Ej: 104/24/18612"
+                                    class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                            </div>
+                        </div>
+
+                        <!-- Destinatario / Asegurado -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="destinatario" class="block text-sm font-medium text-slate-700">
+                                    Destinatario / Asegurado <span class="text-red-500">*</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1 text-xs text-slate-500 cursor-pointer select-none" title="Convertir automáticamente a mayúsculas">
+                                    <input type="checkbox" id="auto-uppercase" checked class="rounded text-brand-600 focus:ring-brand-500">
+                                    <span>MAYÚS</span>
+                                </label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-user"></i>
+                                </span>
+                                <input type="text" id="destinatario" required placeholder="Ej: NOBILI LUIS NORMANDO"
+                                    class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Número de Teléfono del Asegurado -->
+                        <div>
+                            <label for="telefono" class="block text-sm font-medium text-slate-700 mb-1">
+                                Teléfono del Asegurado <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-phone"></i>
+                                </span>
+                                <input type="text" id="telefono" required placeholder="Ej: 01115 39404289"
+                                    class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                            </div>
+                        </div>
+
+                        <!-- Correo Electrónico -->
+                        <div>
+                            <label for="correo" class="block text-sm font-medium text-slate-700 mb-1">
+                                Correo Electrónico <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                    <i class="fa-solid fa-envelope"></i>
+                                </span>
+                                <input type="email" id="correo" required placeholder="Ej: luisnobili@gmail.com"
+                                    class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Fecha de Vencimiento -->
+                        <div>
+                            <label for="vencimiento" class="block text-sm font-medium text-slate-700 mb-1">
+                                Fecha de Vencimiento <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="date" id="vencimiento" required
+                                    class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition text-slate-700">
+                            </div>
+                        </div>
+
+                        <!-- Monto -->
+                        <div>
+                            <label for="monto" class="block text-sm font-medium text-slate-700 mb-1">
+                                Monto a Indemnizar <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-semibold text-sm">
+                                    $
+                                </span>
+                                <input type="text" id="monto" required inputmode="decimal" placeholder="Ej: 1.200.000"
+                                    class="w-full pl-8 pr-3 py-2.5 text-sm font-medium border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Link de Pago -->
+                    <div>
+                        <label for="link" class="block text-sm font-medium text-slate-700 mb-1">
+                            Link de Pago <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                                <i class="fa-solid fa-link"></i>
+                            </span>
+                            <input type="url" id="link" required placeholder="https://online.fedpat.com.ar/tu_indemnizacion/..."
+                                class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-600 focus:border-brand-600 outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción del Formulario -->
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-limpiar" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-2">
+                                <i class="fa-solid fa-eraser"></i>
+                                <span>Limpiar Siniestro</span>
+                            </button>
+                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer select-none ml-1">
+                                <input type="checkbox" id="mantener-productor" checked class="rounded text-brand-600 focus:ring-brand-500">
+                                <span>Mantener tel. productor</span>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- COLUMNA DERECHA: Vista Previa WhatsApp y Acciones (5 columnas) -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Tarjeta de Vista Previa WhatsApp -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+                    <!-- Barra superior estilo WhatsApp -->
+                    <div class="bg-whatsapp-teal text-white px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white">
+                                <i class="fa-solid fa-user-tie"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold leading-tight" id="preview-header-title">Productor de Seguros</div>
+                                <div class="text-[11px] text-emerald-200">Vista previa del mensaje</div>
+                            </div>
+                        </div>
+                        <span class="text-[11px] bg-black/20 px-2.5 py-1 rounded-full">En vivo</span>
+                    </div>
+
+                    <!-- Área del Chat -->
+                    <div class="wa-chat-bg p-4 sm:p-5 min-h-[290px] flex flex-col justify-center">
+                        <div class="relative bg-whatsapp-light text-slate-900 rounded-2xl rounded-tr-none p-3.5 shadow-sm max-w-full self-end wa-bubble-tail border border-emerald-200/60">
+                            <!-- Contenido formateado -->
+                            <div id="whatsapp-preview-content" class="text-[13.5px] leading-relaxed break-words whitespace-pre-wrap font-sans"></div>
+                            
+                            <!-- Hora y doble tilde azul -->
+                            <div class="flex items-center justify-end gap-1 mt-1.5 text-[10.5px] text-slate-500 select-none">
+                                <span id="preview-time">10:00</span>
+                                <i class="fa-solid fa-check-double text-sky-500"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones Principales de Envío y Copia -->
+                    <div class="p-4 bg-white border-t border-slate-200 space-y-3">
+                        <button type="button" id="btn-enviar-wa" class="w-full py-3.5 px-5 bg-whatsapp hover:bg-[#20bd5a] active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-emerald-500/20 transition flex items-center justify-center gap-2.5 text-base cursor-pointer">
+                            <i class="fa-brands fa-whatsapp text-xl"></i>
+                            <span>Enviar por WhatsApp</span>
+                        </button>
+
+                        <button type="button" id="btn-copiar" class="w-full py-2.5 px-4 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium rounded-xl border border-brand-200 transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copiar Mensaje Formateado</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Historial Local Reciente -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-slate-400"></i>
+                            Últimas Notificaciones Generadas
+                        </h3>
+                        <button type="button" id="btn-borrar-historial" class="text-xs text-slate-400 hover:text-red-500 transition hidden">
+                            Borrar todo
+                        </button>
+                    </div>
+                    <div id="historial-lista" class="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+                        <!-- Se llena dinámicamente con JS -->
+                        <div class="p-6 text-center text-xs text-slate-400">
+                            Aún no hay notificaciones guardadas en esta sesión.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Textarea oculto para fallback de copiado -->
+    <textarea id="clipboard-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none" aria-hidden="true"></textarea>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Referencias al DOM
+            const inputs = {
+                productorTel: document.getElementById('productor-tel'),
+                incluirSaludo: document.getElementById('incluir-saludo'),
+                siniestro: document.getElementById('siniestro'),
+                destinatario: document.getElementById('destinatario'),
+                autoUppercase: document.getElementById('auto-uppercase'),
+                telefono: document.getElementById('telefono'),
+                correo: document.getElementById('correo'),
+                vencimiento: document.getElementById('vencimiento'),
+                monto: document.getElementById('monto'),
+                link: document.getElementById('link'),
+                mantenerProductor: document.getElementById('mantener-productor')
+            };
+
+            const previewContent = document.getElementById('whatsapp-preview-content');
+            const previewHeaderTitle = document.getElementById('preview-header-title');
+            const previewTime = document.getElementById('preview-time');
+            const historialLista = document.getElementById('historial-lista');
+            const btnBorrarHistorial = document.getElementById('btn-borrar-historial');
+
+            // Constante de almacenamiento local
+            const STORAGE_KEY = 'siniestros_notificaciones_historial_v1';
+
+            // Actualizar hora actual en la burbuja de WhatsApp
+            function updateClock() {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                previewTime.textContent = `${hours}:${minutes}`;
+            }
+            updateClock();
+            setInterval(updateClock, 30000);
+
+            // Formatear fecha YYYY-MM-DD a DD/MM/AAAA
+            function formatDateToAR(dateStr) {
+                if (!dateStr) return '';
+                const parts = dateStr.split('-');
+                if (parts.length !== 3) return dateStr;
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+
+            // Formatear número como moneda argentina (ej: 1200000 -> 1.200.000)
+            function formatCurrencyAR(value) {
+                // Eliminar todo excepto números y coma
+                let clean = value.replace(/[^\d,]/g, '');
+                if (!clean) return '';
+
+                let parts = clean.split(',');
+                let integerPart = parts[0];
+                let decimalPart = parts.length > 1 ? ',' + parts[1].slice(0, 2) : '';
+
+                // Quitar ceros a la izquierda innecesarios
+                integerPart = integerPart.replace(/^0+(?=\d)/, '');
+
+                // Agregar puntos de miles
+                integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+                return integerPart + decimalPart;
+            }
+
+            // Escapar HTML para evitar inyección en la vista previa
+            function escapeHTML(str) {
+                return str
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            // Generar el texto plano exacto para WhatsApp
+            function generateRawMessage() {
+                const siniestro = inputs.siniestro.value.trim() || '[Siniestro]';
+                let destinatario = inputs.destinatario.value.trim() || '[Destinatario]';
+                if (inputs.autoUppercase.checked && inputs.destinatario.value.trim()) {
+                    destinatario = destinatario.toUpperCase();
+                }
+                const telefono = inputs.telefono.value.trim() || '[Teléfono]';
+                const correo = inputs.correo.value.trim() || '[Correo]';
+                const vencimiento = inputs.vencimiento.value ? formatDateToAR(inputs.vencimiento.value) : '[Vencimiento]';
+                const monto = inputs.monto.value.trim() || '[Monto]';
+                const link = inputs.link.value.trim() || '[Link de pago]';
+
+                let mensaje = '';
+
+                if (inputs.incluirSaludo.checked) {
+                    mensaje += `Hola, te comparto los datos de pago de indemnización para notificar al asegurado:\n\n`;
+                }
+
+                mensaje += `• *SINIESTRO:* ${siniestro}\n`;
+                mensaje += `• *DESTINATARIO:* ${destinatario}\n`;
+                mensaje += `• *NÚMERO DE TELÉFONO:* ${telefono}\n`;
+                mensaje += `• *CORREO:* ${correo}\n`;
+                mensaje += `• *VENCIMIENTO:* ${vencimiento}\n`;
+                mensaje += `• *MONTO:* $${monto}\n`;
+                mensaje += `• *LINK DE PAGO:*\n${link}`;
+
+                return mensaje;
+            }
+
+            // Renderizar la vista previa visual con estilos de WhatsApp
+            function updatePreview() {
+                const raw = generateRawMessage();
+                
+                // Actualizar título del chat si hay teléfono de productor
+                const prodTel = inputs.productorTel.value.trim();
+                previewHeaderTitle.textContent = prodTel ? `Productor (${prodTel})` : 'Productor de Seguros';
+
+                // Convertir sintaxis de WhatsApp (*texto*) a HTML <strong> y enlaces a <a>
+                let html = escapeHTML(raw);
+                
+                // Negritas estilo WhatsApp: *texto*
+                html = html.replace(/\*([^*]+)\*/g, '<strong class="font-bold text-slate-950">$1</strong>');
+                
+                // Enlaces clicables visualmente en la burbuja
+                html = html.replace(/(https?:\/\/[^\s<]+)/g, '<span class="text-[#027eb5] underline break-all">$1</span>');
+
+                previewContent.innerHTML = html;
+            }
+
+            // Eventos de entrada en tiempo real
+            inputs.monto.addEventListener('input', (e) => {
+                const cursorPosition = e.target.selectionStart;
+                const oldLength = e.target.value.length;
+                e.target.value = formatCurrencyAR(e.target.value);
+                const newLength = e.target.value.length;
+                e.target.setSelectionRange(cursorPosition + (newLength - oldLength), cursorPosition + (newLength - oldLength));
+                updatePreview();
+            });
+
+            inputs.destinatario.addEventListener('input', (e) => {
+                if (inputs.autoUppercase.checked) {
+                    const start = e.target.selectionStart;
+                    const end = e.target.selectionEnd;
+                    e.target.value = e.target.value.toUpperCase();
+                    e.target.setSelectionRange(start, end);
+                }
+                updatePreview();
+            });
+
+            inputs.autoUppercase.addEventListener('change', () => {
+                if (inputs.autoUppercase.checked && inputs.destinatario.value) {
+                    inputs.destinatario.value = inputs.destinatario.value.toUpperCase();
+                }
+                updatePreview();
+            });
+
+            // Escuchar cambios en todos los demás inputs
+            Object.values(inputs).forEach(el => {
+                if (el !== inputs.monto && el !== inputs.destinatario && el !== inputs.autoUppercase) {
+                    el.addEventListener('input', updatePreview);
+                    el.addEventListener('change', updatePreview);
+                }
+            });
+
+            // Sistema de notificaciones Toast
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                
+                const colors = type === 'success' 
+                    ? 'bg-slate-900 text-white border-slate-700' 
+                    : type === 'warning'
+                    ? 'bg-amber-600 text-white border-amber-500'
+                    : 'bg-red-600 text-white border-red-500';
+
+                const icon = type === 'success' 
+                    ? 'fa-circle-check text-emerald-400' 
+                    : type === 'warning'
+                    ? 'fa-triangle-exclamation text-amber-200'
+                    : 'fa-circle-exclamation text-red-200';
+
+                toast.className = `${colors} border px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+                toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+
+                container.appendChild(toast);
+
+                // Animar entrada
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                // Eliminar después de 3.2 segundos
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3200);
+            }
+
+            // Validar campos obligatorios
+            function validateForm() {
+                const requiredFields = [
+                    { el: inputs.siniestro, name: 'Número de Siniestro' },
+                    { el: inputs.destinatario, name: 'Destinatario' },
+                    { el: inputs.telefono, name: 'Teléfono del Asegurado' },
+                    { el: inputs.correo, name: 'Correo' },
+                    { el: inputs.vencimiento, name: 'Vencimiento' },
+                    { el: inputs.monto, name: 'Monto' },
+                    { el: inputs.link, name: 'Link de Pago' }
+                ];
+
+                for (let field of requiredFields) {
+                    if (!field.el.value.trim()) {
+                        field.el.focus();
+                        field.el.classList.add('border-red-500', 'ring-2', 'ring-red-200');
+                        setTimeout(() => field.el.classList.remove('border-red-500', 'ring-2', 'ring-red-200'), 2500);
+                        showToast(`Por favor completá el campo: ${field.name}`, 'warning');
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            // Limpiar teléfono para URL de WhatsApp (formato internacional Argentina si aplica)
+            function cleanPhoneForWhatsApp(rawPhone) {
+                let digits = rawPhone.replace(/\D/g, '');
+                if (!digits) return '';
+                
+                // Si empieza con 0, quitarlo (ej: 011 -> 11)
+                if (digits.startsWith('0')) {
+                    digits = digits.substring(1);
+                }
+                // Si tiene 10 dígitos (ej: 1155554444 o 2477554433), agregar 549
+                if (digits.length === 10 && !digits.startsWith('54')) {
+                    digits = '549' + digits;
+                } else if (digits.startsWith('54') && !digits.startsWith('549') && digits.length === 12) {
+                    digits = '549' + digits.substring(2);
+                }
+                return digits;
+            }
+
+            // Copiar texto al portapapeles de forma segura
+            function copyTextToClipboard(text) {
+                const helper = document.getElementById('clipboard-helper');
+                helper.value = text;
+                helper.select();
+                helper.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            // Guardar en el historial local
+            function saveToHistory() {
+                const item = {
+                    id: Date.now(),
+                    fechaCreacion: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+                    productorTel: inputs.productorTel.value.trim(),
+                    incluirSaludo: inputs.incluirSaludo.checked,
+                    siniestro: inputs.siniestro.value.trim(),
+                    destinatario: inputs.autoUppercase.checked ? inputs.destinatario.value.trim().toUpperCase() : inputs.destinatario.value.trim(),
+                    telefono: inputs.telefono.value.trim(),
+                    correo: inputs.correo.value.trim(),
+                    vencimiento: inputs.vencimiento.value,
+                    monto: inputs.monto.value.trim(),
+                    link: inputs.link.value.trim(),
+                    mensajeCompleto: generateRawMessage()
+                };
+
+                let historial = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                // Evitar duplicados exactos consecutivos
+                historial = historial.filter(h => h.siniestro !== item.siniestro || h.monto !== item.monto);
+                historial.unshift(item);
+                // Mantener los últimos 10
+                if (historial.length > 10) historial.pop();
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(historial));
+                renderHistory();
+            }
+
+            // Renderizar la lista del historial
+            function renderHistory() {
+                const historial = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                
+                if (historial.length === 0) {
+                    btnBorrarHistorial.classList.add('hidden');
+                    historialLista.innerHTML = `
+                        <div class="p-6 text-center text-xs text-slate-400">
+                            Aún no hay notificaciones guardadas en esta sesión.
+                        </div>`;
+                    return;
+                }
+
+                btnBorrarHistorial.classList.remove('hidden');
+                historialLista.innerHTML = historial.map(item => `
+                    <div class="p-3.5 hover:bg-slate-50 transition flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">${escapeHTML(item.siniestro)}</span>
+                                <span class="text-[11px] text-slate-400">${item.fechaCreacion}</span>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-800 truncate mt-1">${escapeHTML(item.destinatario)}</p>
+                            <p class="text-[11px] text-slate-500">Monto: <span class="font-medium text-slate-700">$${escapeHTML(item.monto)}</span> • Vto: ${formatDateToAR(item.vencimiento)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="cargarDesdeHistorial(${item.id})" title="Cargar en formulario"
+                                class="p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                            </button>
+                            <button type="button" onclick="copiarDesdeHistorial(${item.id})" title="Copiar mensaje"
+                                class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition">
+                                <i class="fa-regular fa-copy text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Funciones globales para los botones del historial
+            window.cargarDesdeHistorial = function(id) {
+                const historial = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                const item = historial.find(h => h.id === id);
+                if (!item) return;
+
+                inputs.productorTel.value = item.productorTel || '';
+                inputs.incluirSaludo.checked = !!item.incluirSaludo;
+                inputs.siniestro.value = item.siniestro;
+                inputs.destinatario.value = item.destinatario;
+                inputs.telefono.value = item.telefono;
+                inputs.correo.value = item.correo;
+                inputs.vencimiento.value = item.vencimiento;
+                inputs.monto.value = item.monto;
+                inputs.link.value = item.link;
+
+                updatePreview();
+                showToast('Datos cargados en el formulario');
+            };
+
+            window.copiarDesdeHistorial = function(id) {
+                const historial = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                const item = historial.find(h => h.id === id);
+                if (!item) return;
+
+                if (copyTextToClipboard(item.mensajeCompleto)) {
+                    showToast('Mensaje copiado al portapapeles');
+                }
+            };
+
+            // Acción: Enviar por WhatsApp
+            document.getElementById('btn-enviar-wa').addEventListener('click', () => {
+                if (!validateForm()) return;
+
+                const mensaje = generateRawMessage();
+                const encodedMessage = encodeURIComponent(mensaje);
+                const rawProdPhone = inputs.productorTel.value.trim();
+                const cleanProdPhone = cleanPhoneForWhatsApp(rawProdPhone);
+
+                saveToHistory();
+
+                // Construir URL oficial de WhatsApp
+                let waUrl = '';
+                if (cleanProdPhone) {
+                    waUrl = `https://api.whatsapp.com/send?phone=${cleanProdPhone}&text=${encodedMessage}`;
+                } else {
+                    waUrl = `https://api.whatsapp.com/send?text=${encodedMessage}`;
+                }
+
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
+                showToast('Abriendo WhatsApp con el mensaje listo...');
+            });
+
+            // Acción: Copiar Mensaje
+            document.getElementById('btn-copiar').addEventListener('click', () => {
+                if (!validateForm()) return;
+
+                const mensaje = generateRawMessage();
+                if (copyTextToClipboard(mensaje)) {
+                    saveToHistory();
+                    showToast('¡Mensaje copiado! Listo para pegar en WhatsApp');
+                } else {
+                    showToast('No se pudo copiar automáticamente', 'error');
+                }
+            });
+
+            // Acción: Limpiar Formulario
+            document.getElementById('btn-limpiar').addEventListener('click', () => {
+                const prodTelBackup = inputs.productorTel.value;
+                const saludoBackup = inputs.incluirSaludo.checked;
+
+                document.getElementById('notification-form').reset();
+
+                if (inputs.mantenerProductor.checked) {
+                    inputs.productorTel.value = prodTelBackup;
+                    inputs.incluirSaludo.checked = saludoBackup;
+                }
+                inputs.autoUppercase.checked = true;
+                inputs.mantenerProductor.checked = true;
+
+                updatePreview();
+                inputs.siniestro.focus();
+                showToast('Formulario listo para el siguiente siniestro');
+            });
+
+            // Acción: Cargar Datos de Ejemplo (basados en tu imagen)
+            document.getElementById('btn-demo').addEventListener('click', () => {
+                inputs.siniestro.value = '104/24/18612';
+                inputs.destinatario.value = 'NOBILI LUIS NORMANDO';
+                inputs.telefono.value = '01115 39404289';
+                inputs.correo.value = 'luisnobili@gmail.com';
+                inputs.vencimiento.value = '2026-12-15';
+                inputs.monto.value = '1.200.000';
+                inputs.link.value = 'https://online.fedpat.com.ar/tu_indemnizacion/#/ingreso/6375596/nf2X5noinvXIz+qvYbfzXdyIs8L0kFpj2aIkSHhlEd0PC96';
+                
+                updatePreview();
+                showToast('Datos de ejemplo cargados');
+            });
+
+            // Acción: Borrar historial
+            btnBorrarHistorial.addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                renderHistory();
+                showToast('Historial borrado');
+            });
+
+            // Inicializar vista previa e historial
+            updatePreview();
+            renderHistory();
+        });
+    </script>
+</body>
+</html>
